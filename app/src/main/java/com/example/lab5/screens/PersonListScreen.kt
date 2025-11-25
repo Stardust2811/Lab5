@@ -17,6 +17,8 @@ import com.example.lab5.model.Person
 @Composable
 fun PersonListScreen(
     people: List<Person>,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
     onPersonClick: (Int) -> Unit,
     onAddClick: () -> Unit
 ) {
@@ -27,18 +29,30 @@ fun PersonListScreen(
             }
         }
     ) { paddingValues ->
-        LazyColumn(
+        Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
-            contentPadding = PaddingValues(16.dp)
+                .padding(paddingValues)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            items(items = people, key = { it.id }) { person ->
-                PersonItem(
-                    person = person,
-                    onClick = { onPersonClick(person.id) }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = onSearchQueryChange,
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(text = "Поиск по имени") },
+                singleLine = true
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            LazyColumn(
+                modifier = Modifier.fillMaxSize()
+            ) {
+                items(items = people, key = { it.id }) { person ->
+                    PersonItem(
+                        person = person,
+                        onClick = { onPersonClick(person.id) }
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
             }
         }
     }

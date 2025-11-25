@@ -16,6 +16,7 @@ import androidx.navigation.NavController
 import com.example.lab5.R
 import com.example.lab5.model.Person
 import com.example.lab5.viewmodel.PersonViewModel
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,8 +29,11 @@ fun EditPersonScreen(
     var age by remember { mutableStateOf(currentPerson?.age?.toString() ?: "") }
     var profession by remember { mutableStateOf(currentPerson?.profession ?: "") }
     var bio by remember { mutableStateOf(currentPerson?.bio ?: "") }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(if (currentPerson == null) "Новый пользователь" else "Редактирование") },
@@ -43,10 +47,25 @@ fun EditPersonScreen(
         floatingActionButton = {
             FloatingActionButton(
                 onClick = {
+                    val trimmedName = name.trim()
+                    val parsedAge = age.toIntOrNull()
+                    val validationError = when {
+                        trimmedName.isEmpty() -> "Имя не может быть пустым"
+                        parsedAge == null || parsedAge <= 0 -> "Введите корректный возраст"
+                        else -> null
+                    }
+
+                    if (validationError != null) {
+                        coroutineScope.launch {
+                            snackbarHostState.showSnackbar(validationError)
+                        }
+                        return@FloatingActionButton
+                    }
+
                     val person = Person(
                         id = currentPerson?.id ?: viewModel.generateNewId(),
-                        name = name,
-                        age = age.toIntOrNull() ?: 0,
+                        name = trimmedName,
+                        age = parsedAge!!,
                         profession = profession,
                         bio = bio,
                         photoRes = R.drawable.avatar_default

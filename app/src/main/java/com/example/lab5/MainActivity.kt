@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.navigation.NavType
@@ -24,7 +25,18 @@ class MainActivity : ComponentActivity() {
         setContent {
             Lab5Theme {
                 val navController = rememberNavController()
-                val people by viewModel.people.collectAsState()
+                val people by viewModel.filteredPeople.collectAsState()
+                val searchQuery by viewModel.searchQuery.collectAsState()
+
+                val navigateBack: () -> Unit = {
+                    val popped = navController.popBackStack()
+                    if (!popped) {
+                        navController.navigate(Screen.List.route) {
+                            popUpTo(Screen.List.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
+                }
 
                 NavHost(
                     navController = navController,
@@ -33,6 +45,8 @@ class MainActivity : ComponentActivity() {
                     composable(Screen.List.route) {
                         PersonListScreen(
                             people = people,
+                            searchQuery = searchQuery,
+                            onSearchQueryChange = viewModel::updateSearchQuery,
                             onPersonClick = { id ->
                                 navController.navigate(Screen.Detail.createRoute(id))
                             },
@@ -50,14 +64,24 @@ class MainActivity : ComponentActivity() {
                         val personId = backStackEntry.arguments?.getInt("id") ?: 0
                         val person = viewModel.getPersonById(personId)
 
-                        PersonDetailScreen(
-                            person = person!!,
-                            onBack = { navController.popBackStack() },
-                            onEdit = {
-                                viewModel.setCurrentPerson(person)
-                                navController.navigate(Screen.Edit.createRoute(person.id))
+                        if (person == null) {
+                            LaunchedEffect(personId) {
+                                navigateBack()
                             }
-                        )
+                        } else {
+                            PersonDetailScreen(
+                                person = person,
+                                onBack = navigateBack,
+                                onEdit = {
+                                    viewModel.setCurrentPerson(person)
+                                    navController.navigate(Screen.Edit.createRoute(person.id))
+                                },
+                                onDelete = {
+                                    viewModel.deletePerson(person.id)
+                                    navigateBack()
+                                }
+                            )
+                        }
                     }
 
                     composable(
